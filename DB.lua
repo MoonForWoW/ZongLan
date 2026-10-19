@@ -241,6 +241,13 @@ ZL.Init(function()
         ZongLan.playerInfo[realmID][ZL.myName].faction = UnitFactionGroup("player")
         ZongLan.playerInfo[realmID][ZL.myName].iLevel = select(2, GetAverageItemLevel()) or 0
 
+        -- 登录和登出时记录当前角色的最后更新时间
+        local function UpdateLastUpdate()
+            ZongLan.playerInfo[realmID][ZL.myName].lastUpdate = GetServerTime()
+        end
+        UpdateLastUpdate()
+        ZL.RegisterEvent("PLAYER_LOGOUT", UpdateLastUpdate)
+
         local function UpdateLevel(level)
             ZongLan.playerInfo[realmID][ZL.myName].level = level
             ZL.isFullLevel = level >= ZL.fullLevel
