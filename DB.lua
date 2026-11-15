@@ -1,27 +1,27 @@
-local AddonName, ns                         = ...
+local AddonName, ns               = ...
 
-local L                                     = ns.L
-local RGB                                   = ns.RGB
-local GetClassColor                         = ns.GetClassColor
+local L                           = ns.L
+local RGB                         = ns.RGB
+local GetClassColor               = ns.GetClassColor
 
-local pt                                    = print
+local pt                          = print
 
-local LibBG                                 = ns.Menu -- 调用库菜单UI
-ns.LibBG                                    = LibBG
+local LibBG                       = ns.Menu           -- 调用库菜单UI
+ns.LibBG                          = LibBG
 
-local realmID                               = GetRealmID()
-local realmName                             = ZL.realmName
-local GetAddOnMetadata                      = GetAddOnMetadata or C_AddOns.GetAddOnMetadata
-local IsAddOnLoaded                         = IsAddOnLoaded or C_AddOns.IsAddOnLoaded
-local LoadAddOn                             = LoadAddOn or C_AddOns.LoadAddOn
+local realmID                     = GetRealmID()
+local realmName                   = ZL.realmName
+local GetAddOnMetadata            = GetAddOnMetadata or C_AddOns.GetAddOnMetadata
+local IsAddOnLoaded               = IsAddOnLoaded or C_AddOns.IsAddOnLoaded
+local LoadAddOn                   = LoadAddOn or C_AddOns.LoadAddOn
 
-ZongLanTooltip                              = CreateFrame("GameTooltip", "ZongLanTooltip", UIParent, "GameTooltipTemplate") -- 用于装等获取
+ZongLanTooltip                    = CreateFrame("GameTooltip", "ZongLanTooltip", UIParent, "GameTooltipTemplate")           -- 用于装等获取
 
 -- 游戏按键设置
-BINDING_HEADER_ZONGLAN                      = "ZongLan"
-BINDING_NAME_ZONGLAN_ROLEOVERVIEW           = L["打开/关闭角色总览"]
+BINDING_HEADER_ZONGLAN            = AddonName
+BINDING_NAME_ZONGLAN_ROLEOVERVIEW = L["打开/关闭角色总览"]
 
-ns.Interface = "Interface\\AddOns\\" .. AddonName .. "\\"
+ns.Interface                      = "Interface\\AddOns\\" .. AddonName .. "\\"
 
 -- 全局变量
 do
@@ -199,7 +199,6 @@ do
             ZL.classColorNames[className] = format("|c%s%s|r", color, className)
         end
     end
-
 end
 
 -- 本地配置数据库
@@ -260,7 +259,7 @@ ZL.Init(function()
             end
         end)
     end
-    
+
     -- 天赋
     do
         local GetTalent

@@ -51,7 +51,7 @@ ZL.Init(function()
         ZL.AddOption(main)
         local t = main:CreateFontString()
         t:SetFont(ns.Font, 16, "OUTLINE")
-        t:SetText("|cff" .. "00BFFF" .. L["<ZongLan> 角色总览"] .. "|r")
+        t:SetText(L["|cff00BFFF<%s> 角色总览|r"]:format(AddonName))
         t:SetPoint("TOPLEFT", main, 15, 0)
         local top = t
         -- local t = main:CreateFontString()

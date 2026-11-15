@@ -7,8 +7,9 @@
 ## Notes-enUS: Multi-character information overview. Commands: /zl or /zonglan
 ## IconTexture: Interface\AddOns\ZongLan\Media\icon\icon.png
 ## Author: 苍穹之霜
-## Version: 1.0.8
+## Version: 1.0.9
 ## SavedVariables: ZongLan
+## X-BiaoGe-Addon-ID: ZongLan
 
 Locales\Locales.lua
 

@@ -1374,7 +1374,7 @@ function ZL.SetFBCD(self, position, click, refresh)
         local t = mainFrame:CreateFontString()
         t:SetFont(ns.Font, fontsize2, "OUTLINE")
         t:SetPoint("TOPLEFT", 15, -10 - (n - 1) * height)
-        t:SetText(L["<ZongLan> 角色总览 |cffFFFFFF%s|r"]:format(ZL.ver))
+        t:SetText(L["<%s> 角色总览 |cffFFFFFF%s|r"]:format(AddonName, ZL.ver))
         t:SetTextColor(0,1,0)
         t:SetJustifyH("LEFT")
         n = n + 1
