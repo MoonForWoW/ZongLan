@@ -232,8 +232,23 @@ end
 ZL.Init(function ()
     ZL.myName = ZL.GN()
 end)
-ZL.realmName = GetRealmName():gsub(" ", ""):gsub("%-", "")
-ZL.realmID = GetRealmID()
+if ZL.IsForever then
+    local function GetGameRule()
+        if C_GameRules.IsGameRuleActive(Enum.GameRule.PvPRuleset) then
+            return "PvP", 2
+        elseif C_GameRules.IsGameRuleActive(Enum.GameRule.RPRuleset) then
+            return "RP", 3
+        elseif C_GameRules.IsGameRuleActive(Enum.GameRule.HardcoreRuleset) then
+            return "HC", 4
+        else
+            return "PvE", 1
+        end
+    end
+    ZL.realmName, ZL.realmID = GetGameRule()
+else
+    ZL.realmName = GetRealmName():gsub(" ", ""):gsub("%-", "")
+    ZL.realmID = GetRealmID()
+end
 
 function ZL.GFN(name)
     if not name then return end

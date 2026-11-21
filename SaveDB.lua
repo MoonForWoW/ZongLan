@@ -20,11 +20,11 @@ local Round = ns.Round
 
 local pt = print
 
-local realmID = GetRealmID()
+local realmID = ZL.realmID
 
 local FBCD = "RaidCD"
 local MONEY = "MONEY"
-local dbNames = { AddonName, "ZongLanDB" }
+local dbNames = { "ZongLan", "ZongLanDB" }
 
 ZL.RoleOverviewOtherEquipSlots = {
     { id = "head", name = INVTYPE_HEAD, slots = { { id = "1", name = "HeadSlot" } } },
@@ -688,29 +688,33 @@ ZL.Init(function()
     ZongLan.buffCD = nil
 
     -- 专业技能CD
-    if not ZL.IsNewUI then
+    if not ZL.IsRetail then
         ZongLan.tradeSkillCooldown = ZongLan.tradeSkillCooldown or {}
         ZongLan.tradeSkillCooldown[realmID] = ZongLan.tradeSkillCooldown[realmID] or {}
         ZongLan.tradeSkillCooldown[realmID][ZL.myName] = ZongLan.tradeSkillCooldown[realmID][ZL.myName] or {}
 
         local tbl = {}
-        if ZL.IsVanilla then
+        if ZL.IsVanilla or ZL.IsForever then
             tbl = {
                 alchemy = {
                     name = L["炼金转化"],
                     name2 = L["炼金术"],
+                    skillLineID = 171,
                     spell = 17187, -- 转化奥金
                     icon = "Interface/Icons/trade_alchemy",
                 },
                 leatherworking = {
                     name = L["制皮筛盐"],
                     name2 = L["制皮"],
+                    skillLineID = 165,
                     spell = 19566, --筛盐
+                    item = ZL.IsForever and 15846 or nil, -- 筛盐器
                     icon = "Interface/Icons/trade_leatherworking",
                 },
                 tailor = {
                     name = L["裁缝洗布"],
                     name2 = L["裁缝"],
+                    skillLineID = 197,
                     spell = 18560, --月布
                     icon = "Interface/Icons/trade_tailoring",
                 },
@@ -857,16 +861,20 @@ ZL.Init(function()
             local getTime = GetTime()
             for profession, v in pairs(tbl) do
                 local startTime, duration, cooldown
-                if ZL.IsNewUI then
+                if v.item and C_Item.GetItemCooldown then
+                    startTime, duration = C_Item.GetItemCooldown(v.item)
+                elseif ZL.IsNewUI then
                     local info = C_Spell.GetSpellCooldown(v.spell)
-                    startTime = info.startTime
-                    duration = info.duration
+                    startTime = info and info.startTime
+                    duration = info and info.duration
                 else
                     startTime, duration = GetSpellCooldown(v.spell)
                 end
-                startTime = startTime > getTime and (startTime - 2 ^ 32 / 1000) or startTime
-                cooldown = startTime + duration - getTime
-                if cooldown > 0 then
+                if startTime and duration and duration > 2 then
+                    startTime = startTime > getTime and (startTime - 2 ^ 32 / 1000) or startTime
+                    cooldown = startTime + duration - getTime
+                end
+                if cooldown and cooldown > 0 then
                     if ZL.IsMOP then
                         cooldown = ZL.GetNextDayTime()
                     end
@@ -885,16 +893,19 @@ ZL.Init(function()
             professionCooldownPending = nil
             GetCooldown()
         end
-        ZL.RegisterEvent("TRADE_SKILL_UPDATE", function()
+        local function QueueCooldownUpdate()
             if professionCooldownPending then return end
             professionCooldownPending = true
             ZL.After(delay, Go)
-        end)
+        end
+        if ZL.IsForever then
+            ZL.RegisterEvent("BAG_UPDATE_COOLDOWN", QueueCooldownUpdate)
+        else
+            ZL.RegisterEvent("TRADE_SKILL_UPDATE", QueueCooldownUpdate)
+        end
         ZL.RegisterEvent("SPELL_UPDATE_COOLDOWN", function(self, event)
             if InCombatLockdown() then return end
-            if professionCooldownPending then return end
-            professionCooldownPending = true
-            ZL.After(delay, Go)
+            QueueCooldownUpdate()
         end)
 
         -- 检查其他角色cd是否到期
@@ -913,7 +924,7 @@ ZL.Init(function()
                                             v.endtime = nil
                                             v.ready = true
                                             -- 限定只提醒当前账号是因为没办法删掉其他子账号的endtime，其他子账号会重复提醒
-                                            if db == "ZongLan" and ZongLan.FBCDchoice[profession] and ZongLan.FBCDchoice[profession] == 1 then
+                                            if db == "ZongLan" and tbl[profession] and ZongLan.FBCDchoice.professionCD == 1 then
                                                 local color
                                                 if v.class then
                                                     color = select(4, GetClassColor(v.class))
@@ -942,15 +953,23 @@ ZL.Init(function()
         -- 检查专业技能是否忘记了，如果忘记了，则删掉对应的专业CD记录
         do
             local function CheckSkillIsForget()
-                for profession, v in pairs(tbl) do
-                    local isLearned
-                    for i = 1, GetNumSkillLines() do
-                        if GetSkillLineInfo(i) == v.name2 then
-                            isLearned = true
-                            break
-                        end
+                local learned = {}
+                if ZL.IsForever then
+                    local first, second = GetProfessions()
+                    for _, index in pairs({ first, second }) do
+                        local skillLineID = select(7, GetProfessionInfo(index))
+                        if not skillLineID or skillLineID <= 0 then return end
+                        learned[skillLineID] = true
                     end
-                    if not isLearned then
+                else
+                    for i = 1, GetNumSkillLines() do
+                        local name = GetSkillLineInfo(i)
+                        if name then learned[name] = true end
+                    end
+                end
+                for profession, v in pairs(tbl) do
+                    local skillKey = ZL.IsForever and v.skillLineID or v.name2
+                    if not learned[skillKey] then
                         ZongLan.tradeSkillCooldown[realmID][ZL.myName][profession] = nil
                     end
                 end

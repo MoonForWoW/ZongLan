@@ -20,7 +20,7 @@ local Round = ns.Round
 
 local pt = print
 
-local realmID = GetRealmID()
+local realmID = ZL.realmID
 
 local FBCD = "RaidCD"
 local MONEY = "MONEY"
@@ -30,7 +30,7 @@ local fontsize2 = 14
 local fontsize3 = 15
 local fontsize0 = 12
 local r, g, b = GetClassRGB(nil, "player")
-local dbNames = { AddonName, "ZongLanDB" }
+local dbNames = { "ZongLan", "ZongLanDB" }
 
 local height = 20
 local leftOffset = 15
@@ -1237,7 +1237,7 @@ function ZL.SetFBCD(self, position, click, refresh)
                 GameTooltip:AddLine(L["更新日志"], 1, 1, 1, true)
                 GameTooltip:AddLine(' ')
                 for i, t in ipairs(ns.updateText_before) do
-                    GameTooltip:AddLine(t, 1, 0.82, 0)
+                    GameTooltip:AddLine(L[t], 1, 0.82, 0)
                 end
                 GameTooltip:Show()
             end)

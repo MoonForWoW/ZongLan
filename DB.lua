@@ -6,16 +6,16 @@ local GetClassColor               = ns.GetClassColor
 
 local pt                          = print
 
-local LibBG                       = ns.Menu           -- 调用库菜单UI
+local LibBG                       = ns.Menu -- 调用库菜单UI
 ns.LibBG                          = LibBG
 
-local realmID                     = GetRealmID()
+local realmID                     = ZL.realmID
 local realmName                   = ZL.realmName
 local GetAddOnMetadata            = GetAddOnMetadata or C_AddOns.GetAddOnMetadata
 local IsAddOnLoaded               = IsAddOnLoaded or C_AddOns.IsAddOnLoaded
 local LoadAddOn                   = LoadAddOn or C_AddOns.LoadAddOn
 
-ZongLanTooltip                    = CreateFrame("GameTooltip", "ZongLanTooltip", UIParent, "GameTooltipTemplate")           -- 用于装等获取
+ZongLanTooltip                    = CreateFrame("GameTooltip", "ZongLanTooltip", UIParent, "GameTooltipTemplate") -- 用于装等获取
 
 -- 游戏按键设置
 BINDING_HEADER_ZONGLAN            = AddonName
@@ -228,6 +228,14 @@ ZL.Init(function()
     do
         ZongLan.realmName = ZongLan.realmName or {}
         ZongLan.realmName[realmID] = realmName
+        ZongLan.realmName[0] = nil -- 删除旧数据
+        if ZL.IsForever then
+            for realmID in pairs(ZongLan.realmName) do
+                if type(realmID) == "number" and realmID > 10 then
+                    ZongLan.realmName[realmID] = L['旧数据']
+                end
+            end
+        end
     end
 
     -- 记录每个角色的职业、等级、天赋
@@ -239,6 +247,7 @@ ZL.Init(function()
         ZongLan.playerInfo[realmID][ZL.myName].raceID = select(3, UnitRace("player"))
         ZongLan.playerInfo[realmID][ZL.myName].faction = UnitFactionGroup("player")
         ZongLan.playerInfo[realmID][ZL.myName].iLevel = select(2, GetAverageItemLevel()) or 0
+        ZongLan.playerInfo[0] = nil -- 删除旧数据
 
         -- 登录和登出时记录当前角色的最后更新时间
         local function UpdateLastUpdate()

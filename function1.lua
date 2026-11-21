@@ -10,7 +10,7 @@ local HopeMaxi = ns.HopeMaxi
 local RGB = ns.RGB
 
 local pt = print
-local RealmID = GetRealmID()
+local RealmID = ZL.realmID
 ZL.After = C_Timer.After
 
 ------------------函数：四舍五入------------------ 数字，小数点数

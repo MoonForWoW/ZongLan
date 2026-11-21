@@ -114,13 +114,21 @@ local function CreateMainIcon()
     text:SetPoint("LEFT", texture, "RIGHT", 0, -1)
     text:SetTextColor(1, 0.82, 0)
     text:SetText(AddonName)
-    frame:SetWidth(texture:GetWidth() + text:GetStringWidth())
+    function frame:UpdateNameVisibility()
+        local showName = ZongLan.options.mainIconShowName ~= 0
+        text:SetShown(showName)
+        self:SetWidth(texture:GetWidth() + (showName and text:GetStringWidth() or 0))
+    end
+    frame:UpdateNameVisibility()
 end
 
 ZL.Init(function()
     ZongLan.options.mainIcon = ZongLan.options.mainIcon or 0
     ZongLan.options.mainIconScale = tonumber(ZongLan.options.mainIconScale) or 1
     ZongLan.options.mainIconFrameLevel = ZongLan.options.mainIconFrameLevel or "HIGH"
+    if ZongLan.options.mainIconShowName == nil then
+        ZongLan.options.mainIconShowName = 1
+    end
     CreateMainIcon()
 
     local icon = LibStub("LibDBIcon-1.0", true)

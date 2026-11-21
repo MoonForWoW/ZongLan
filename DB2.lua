@@ -20,7 +20,7 @@ local Round = ns.Round
 
 local pt = print
 
-local realmID = GetRealmID()
+local realmID = ZL.realmID
 
 local FBCD = "RaidCD"
 local MONEY = "MONEY"
@@ -28,10 +28,12 @@ local MONEY = "MONEY"
 ZL.Init(function()
     ZongLan[FBCD] = ZongLan[FBCD] or {}
     ZongLan[FBCD][realmID] = ZongLan[FBCD][realmID] or {}
+    ZongLan[FBCD][0] = nil -- 删除旧数据
 
     ZongLan[MONEY] = ZongLan[MONEY] or {}
     ZongLan[MONEY][realmID] = ZongLan[MONEY][realmID] or {}
     ZongLan[MONEY][realmID][ZL.myName] = ZongLan[MONEY][realmID][ZL.myName] or {}
+    ZongLan[MONEY][0] = nil -- 删除旧数据
 
     ZongLan.roleOverviewNote = ZongLan.roleOverviewNote or {}
     ZongLan.roleOverviewNote[realmID] = ZongLan.roleOverviewNote[realmID] or {}
@@ -137,14 +139,6 @@ ZL.Init(function()
             ZongLan.FBCDchoice["faction" .. "1388"] = 0
         elseif ZL.IsRetail then
         elseif ZL.IsForever then
-            ZL.Once("FBCDchoice", 260918, function()
-                ZongLan.FBCDchoice.OLforever = 1
-                ZongLan.FBCDchoice.HSforever = 1
-                ZongLan.FBCDchoice.BDforever = 1
-                for i, id in ipairs({ 2586, 2587, 2740, }) do
-                    ZongLan.FBCDchoice["faction" .. id] = 1
-                end
-            end)
         end
     end
     if not ZongLan.MONEYchoice then
@@ -331,7 +325,22 @@ ZL.Init(function()
             end)
         elseif ZL.IsForever then
             ZL.Once("MONEYchoice", 260918, function()
+                for i, id in ipairs({ 'OLforever', 'HSforever', 'BDforever', }) do
+                    ZongLan.FBCDchoice[id] = 1
+                end
+                for i, id in ipairs({ 2586, 2587, }) do
+                    ZongLan.FBCDchoice["faction" .. id] = 1
+                end
                 for i, id in ipairs({ 3469, 3402, 1792, }) do
+                    ZongLan.MONEYchoice[id] = 1
+                end
+            end)
+            ZL.Once("MONEYchoice", 261121, function()
+                ZongLan.FBCDchoice.professionCD = 1
+                for i, id in ipairs({ 576 }) do
+                    ZongLan.FBCDchoice["faction" .. id] = 1
+                end
+                for i, id in ipairs({ 'battlegroundMarks' }) do
                     ZongLan.MONEYchoice[id] = 1
                 end
             end)
@@ -605,9 +614,9 @@ ZL.Init(function()
             }
         elseif ZL.IsTitan then
             ZL.FBCDall_table = {
-                { name = "GLtitan", name2 = L["格鲁尔"], color = "00BFFF", fbId = 565,  type = "fb" },
-                { name = "MLtitan", name2 = L["玛胖"], color = "00BFFF", fbId = 544,  type = "fb" },
-                { name = "KZtitan", name2 = L["卡拉赞"], color = "00BFFF", fbId = 532,  type = "fb" },
+                { name = "GLtitan", name2 = L["格鲁尔"], color = "00BFFF", fbId = 565, type = "fb" },
+                { name = "MLtitan", name2 = L["玛胖"], color = "00BFFF", fbId = 544, type = "fb" },
+                { name = "KZtitan", name2 = L["卡拉赞"], color = "00BFFF", fbId = 532, type = "fb" },
                 { name = "ULDtitan", name2 = L["奥杜尔"], color = "00BFFF", fbId = 603, type = "fb" },
                 { name = "SWtitan", name2 = L["太阳井"], color = "00BFFF", fbId = 580, type = "fb" },
                 { name = "ZAtitan", name2 = L["祖阿曼"], color = "00BFFF", fbId = 568, type = "fb" },
@@ -1024,30 +1033,67 @@ GameTooltip:SetCurrencyByID(697)
                 { name = 'BDforever', name2 = L['深穴'], color = "00BFFF", fbId = -100, type = "fb" },
             }
             ZL.FBCount = #ZL.FBCDall_table
+            tinsert(ZL.FBCDall_table, { name = "professionCD", name2 = L["专业技能CD"], color = "ADFF2F", type = "profession" })
+            tinsert(ZL.FBCDall_table, { name = "ignore_alchemy", name2 = L["忽略炼金转化（需重载）"], color = "ADFF2F", type = "profession" })
+            tinsert(ZL.FBCDall_table, { name = "ignore_leatherworking", name2 = L["忽略制皮筛盐（需重载）"], color = "ADFF2F", type = "profession" })
+            tinsert(ZL.FBCDall_table, { name = "ignore_tailor", name2 = L["忽略裁缝洗布（需重载）"], color = "ADFF2F", type = "profession" })
+            ZL.skillCount = #ZL.FBCDall_table - ZL.FBCount
 
             ZL.MONEYall_table = {
                 { name = L["双倍经验"], color = "99ff99", type = "xp", id = "xp", tex = 1080931, width = 70 }, -- 双倍经验
+                {
+                    name = L["战场牌子"],
+                    color = "ffff00",
+                    type = "items",
+                    id = "battlegroundMarks",
+                    ids = {
+                        20560,  -- 奥特兰克山谷荣誉奖章
+                        20558,  -- 战歌峡谷荣誉奖章
+                        20559,  -- 阿拉希盆地荣誉奖章
+                        274895, -- 暗矛群岛荣誉奖章
+                    },
+                    tex = C_Item.GetItemIconByID(20560),
+                    minWidth = 70,
+                    width = 70,
+                },
                 { color = "ffffff", id = 3469, width = 70 }, -- 褪色的安德麦雷亚尔
                 { color = "ffffff", id = 3402, width = 70 }, -- 商人青睐
                 { color = "ffffff", id = 1792, width = 70 }, -- 荣誉点数
-                { color = "ffffff", id = 3468, width = 70 }, -- 等级点数
+                -- { color = "ffffff", id = 3468, width = 70 }, -- 等级点数
                 { color = "ffffff", id = 515, width = 70 }, -- 暗月奖券
                 { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
             }
 
             -- 声望
             ZL.factionTbl = {
-                -- 1077, -- 破碎残阳
+                ZL.IsAlliance and 2586 or 2587, -- 贸易局
+                2819,                           -- 守望者
+                529,                            -- 银色黎明
+                609,                            -- 塞纳里奥议会
+                59,                             -- 瑟银兄弟会
+                2747,                           -- 树皮地洞
+                576,                            -- 木喉要塞
+                21,                             -- 藏宝海湾
+                369,                            -- 加基森
+                470,                            -- 棘齿城
+                577,                            -- 永望镇
+                2827,                           -- 爆破引线港
+                92,                             -- 吉尔吉斯半人马
+                93,                             -- 玛格拉姆半人马
+                2758,                           -- 夜爪德鲁伊
+
+                ZL.IsAlliance and 2740 or 2787, -- 肯瑞托 / 大地之环
+                ZL.IsAlliance and 2799 or 2798, -- 暗矛群岛：塞拉摩远征军 / 暗矛突袭者
+                ZL.IsAlliance and 890 or 889,   -- 战歌峡谷：银翼要塞 / 战歌氏族
+                ZL.IsAlliance and 509 or 510,   -- 阿拉希盆地：阿拉索联军 / 污染者
+                ZL.IsAlliance and 730 or 729,   -- 奥特兰克山谷：雷矛卫队 / 霜狼氏族
             }
-            tinsert(ZL.factionTbl, 1, ZL.IsAlliance and 2586 or 2587) -- 贸易局
-            if ZL.IsAlliance then
-                tinsert(ZL.factionTbl, 2740)                          -- 肯瑞托
-            end
             for _, id in ipairs(ZL.factionTbl) do
                 local name3
+                local info = C_Reputation.GetFactionDataByID(id)
                 tinsert(ZL.FBCDall_table, {
                     name = "faction" .. id,
-                    name2 = C_Reputation.GetFactionDataByID(id).name,
+                    name2 = info and info.name or '',
                     name3 = name3,
                     id = id,
                     color = "FFFF00",

@@ -18,7 +18,7 @@ local GetItemID     = ns.GetItemID
 local Maxb          = ns.Maxb
 local Round         = ns.Round
 
-local realmID       = GetRealmID()
+local realmID       = ZL.realmID
 
 local pt            = print
 
@@ -37,6 +37,13 @@ end
 function ZL.OpenOption()
     if InCombatLockdown() then
         ZL.SendSystemMessage(L['战斗中无法打开设置界面。'])
+    elseif ZL.IsForever then
+        Settings.OpenToCategory()
+        local category = SettingsPanel:GetCategoryList():GetCategory(ZL.optionsID)
+        if category then
+            category:SetExpanded(true)
+            SettingsPanel:SelectCategory(category)
+        end
     else
         Settings.OpenToCategory(ZL.optionsID)
     end
@@ -735,6 +742,7 @@ ZL.Init(function()
 
         h = h + 30
         -- 悬浮框
+        local mainIconOptions
         do
             local name = "mainIcon"
             ZL.options[name .. "reset"] = 0
@@ -742,13 +750,48 @@ ZL.Init(function()
             local ontext = {
                 L["显示悬浮框"],
             }
-            O.CreateCheckButton(name, L["显示悬浮框"], parent, 15, -h, ontext, true, {
+            local check = O.CreateCheckButton(name, L["显示悬浮框"], parent, 15, -h, ontext, true, {
                 function()
                     if ZL.MainIcon then
                         ZL.MainIcon:SetShown(ZongLan.options[name] == 1)
                     end
                 end,
             })
+            local more = CreateFrame("Button", nil, parent)
+            more:SetNormalFontObject(ZL.FontGold15)
+            more:SetHighlightFontObject(ZL.FontWhite15)
+            more:SetText(L["更多选项"])
+            more:SetSize(more:GetFontString():GetStringWidth() + 10, 25)
+            more:SetPoint("LEFT", check.Text, "RIGHT", 0, 0)
+            SetParent(more, "mainIcon")
+
+            mainIconOptions = CreateFrame("Frame", nil, more, "BackdropTemplate")
+            mainIconOptions:SetSize(300, 120)
+            mainIconOptions:SetPoint("TOPLEFT", more, "BOTTOMLEFT", 5, -5)
+            mainIconOptions:SetFrameLevel(parent:GetFrameLevel() + 20)
+            mainIconOptions:SetBackdrop({
+                bgFile = "Interface/ChatFrame/ChatFrameBackground",
+                edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+                edgeSize = 16,
+                insets = { left = 3, right = 3, top = 3, bottom = 3 },
+            })
+            mainIconOptions:SetBackdropColor(0, 0, 0, .95)
+            mainIconOptions:SetBackdropBorderColor(.5, .5, .5)
+            mainIconOptions:EnableMouse(true)
+            mainIconOptions:Hide()
+
+            local close = CreateFrame("Button", nil, mainIconOptions, "UIPanelCloseButton")
+            close:SetPoint("TOPRIGHT", -2, -2)
+            close:SetScript("OnClick", function()
+                mainIconOptions:Hide()
+            end)
+            more:SetScript("OnClick", function()
+                mainIconOptions:SetShown(not mainIconOptions:IsShown())
+                ZL.PlaySound(1)
+            end)
+            more:SetScript("OnHide", function()
+                mainIconOptions:Hide()
+            end)
         end
 
         -- 悬浮框缩放
@@ -756,10 +799,18 @@ ZL.Init(function()
             local name = "mainIconScale"
             ZL.options[name .. "reset"] = 1
             ZongLan.options[name] = tonumber(ZongLan.options[name]) or ZL.options[name .. "reset"]
-            local ontext = nil
-            local slider, sliderLabel = O.CreateSlider(name, L["缩放："], parent, 0.5, 1.5, 0.01, 170, -h + 2, ontext, 80, true)
-            SetParent(slider, "mainIcon")
-            SetParent(sliderLabel, "mainIcon")
+            local ontext = {
+                L["悬浮框缩放"] .. L["|cff808080（右键还原设置）|r"],
+                L["调整悬浮框UI的大小。"],
+            }
+            local slider, sliderLabel = O.CreateSlider(name, L["悬浮框缩放："], mainIconOptions, 0.5, 1.5, 0.01, 10, -5, ontext, 70)
+            sliderLabel:EnableMouse(true)
+            sliderLabel:SetScript("OnMouseDown", function(_, button)
+                if button == "RightButton" then
+                    slider:SetValue(ZL.options[name .. "reset"])
+                    ZL.PlaySound(1)
+                end
+            end)
             slider:HookScript("OnValueChanged", function(_, value)
                 if ZL.MainIcon then
                     ZL.MainIcon:SetScale(value)
@@ -776,14 +827,32 @@ ZL.Init(function()
             for _, strata in ipairs({ "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }) do
                 tinsert(tbl, { key = strata, text = strata })
             end
-            local dropDown = O.CreateDropDown(name, L["层级"] .. "：", parent, tbl, 400, -h - 5,
+            O.CreateDropDown(name, L["悬浮框层级："], mainIconOptions, tbl, 10, -47,
                 function(_, key)
                     if ZL.MainIcon then
                         ZL.MainIcon:SetFrameStrata(key)
                     end
-                end, 90)
-            SetParent(dropDown, "mainIcon")
-            SetParent(ZL.options["Text" .. name], "mainIcon")
+                end, 100)
+        end
+
+        -- 悬浮框插件名字
+        do
+            local name = "mainIconShowName"
+            ZL.options[name .. "reset"] = 1
+            if ZongLan.options[name] == nil then
+                ZongLan.options[name] = ZL.options[name .. "reset"]
+            end
+            local ontext = {
+                L["悬浮框显示插件名字"],
+                L["取消勾选后，悬浮框仅显示插件图标"],
+            }
+            O.CreateCheckButton(name, L["悬浮框显示插件名字"], mainIconOptions, 5, -80, ontext, true, {
+                function()
+                    if ZL.MainIcon then
+                        ZL.MainIcon:UpdateNameVisibility()
+                    end
+                end,
+            })
         end
 
         h = h + 30
@@ -1217,16 +1286,13 @@ ZL.Init(function()
             lastFrame = CreateTitle(L["团本"], "00BFFF")
             CreateFBCDbutton(1, x[startNum])
         elseif ZL.IsForever then
-            local z = { ZL.FBCount, #ZL.factionTbl }
-            local x = {}
-            for i, v in ipairs(z) do
-                x[i] = (x[i - 1] or 0) + v
-            end
-            local startNum = 1
+            local professionEnd = ZL.FBCount + ZL.skillCount
             lastFrame = CreateTitle(L["团本"], "00BFFF")
-            CreateFBCDbutton(1, x[startNum])
+            CreateFBCDbutton(1, ZL.FBCount)
+            lastFrame = CreateTitle(L["专业CD"], "ADFF2F")
+            CreateFBCDbutton(ZL.FBCount + 1, professionEnd)
             lastFrame = CreateTitle(L["声望"], "FFFF00")
-            CreateFBCDbutton(x[startNum] + 1, x[startNum + 1])
+            CreateFBCDbutton(professionEnd + 1, #ZL.FBCDall_table)
         end
         if not ZL.IsRetail then
             lastFrame = CreateTitle(L["专业技能点"], ZL.SKILLall_table[1].color)
@@ -1931,7 +1997,7 @@ ZL.Init(function()
 
         -- 删除角色
         local function DeletePlayerData()
-            local realmID = GetRealmID()
+            local realmID = ZL.realmID
             ZL.DeletePlayerData(choose.realmID, choose.player)
             if realmID == choose.realmID and ZL.myName == choose.player then
                 ReloadUI()
