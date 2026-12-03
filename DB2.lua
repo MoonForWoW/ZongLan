@@ -344,6 +344,9 @@ ZL.Init(function()
                     ZongLan.MONEYchoice[id] = 1
                 end
             end)
+            ZL.Once("MONEYchoice", 261129, function()
+                ZongLan.FBCDchoice.week1 = 1
+            end)
         end
 
         -- 默认勾选饰品和武器
@@ -417,6 +420,7 @@ ZL.Init(function()
     -- 基础数据初始化
     do
         ZL.factionTbl = {}
+        local moneyWidth = 70
         if ZL.IsVanilla_Sod then
             ZL.FBCDall_table = {
                 { name = "BWLsod", color = "00BFFF", fbId = 469, type = "fb" },
@@ -442,7 +446,7 @@ ZL.Init(function()
                 { name = L["褪色的安德麦雷亚尔"], color = "FF6600", type = "item", id = 226404, tex = 133799, width = 70 }, -- 荒野祭品
                 { name = L["荒野祭品"], color = "98FB98", id = 221262, type = "item", tex = 132119, width = 70 }, -- 荒野祭品
                 { name = L["白银戮币"], color = "E6E8FA", id = 221365, type = "item", id_gold = 221366, id_copper = 221364, tex = 237282, width = 70 }, -- 白银戮币
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsVanilla_60 then
             ZL.FBCDall_table = {
@@ -469,7 +473,7 @@ ZL.Init(function()
             ZL.MONEYall_table = {
                 { name = L["双倍经验"], color = "99ff99", type = "xp", id = "xp", tex = 1080931, width = 70 }, -- 双倍经验
                 { name = L["埃提耶什的碎片"], color = "ff8000", type = "item", id = 22726, quest = 9250, tex = 134888, width = 70 }, -- 橙片
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsTBC then
             ZL.FBCDall_table = {
@@ -526,7 +530,7 @@ ZL.Init(function()
                 { name = L["公正徽章"], color = "E6E8FA", id = 29434, type = "item", tex = 135884, width = 70 },
                 { color = "FFFFFF", id = 1900, width = 70 }, -- JJC
                 { color = "FFFFFF", id = 1901, width = 70 }, -- 荣誉
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsWLK_80 then
             ZL.FBCDall_table = {
@@ -610,7 +614,7 @@ ZL.Init(function()
                 { color = "FFFFFF", id = 1900, width = 70 }, -- JJC
                 { color = "FFFFFF", id = 1901, width = 70 }, -- 荣誉
                 { color = "D3D3D3", id = 42, width = 70 }, -- TBC公正牌子
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsTitan then
             ZL.FBCDall_table = {
@@ -715,7 +719,7 @@ ZL.Init(function()
                 { color = "FFFFFF", id = 161, width = 70 }, -- 岩石守卫
                 { color = "FFFFFF", id = 1900, width = 70 }, -- JJC
                 { color = "FFFFFF", id = 1901, width = 70 }, -- 荣誉
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsCTM then
             ZL.FBCDall_table = {
@@ -802,7 +806,7 @@ ZL.Init(function()
                 { color = "FFFFFF", id = 515, width = 70 }, -- 暗月
                 { color = "FFFFFF", id = 390, width = 70 }, -- 征服点数
                 { color = "FFFFFF", id = 1901, width = 70 }, -- 荣誉点数
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsMOP then
             ZL.FBCDall_table = {
@@ -937,7 +941,7 @@ GameTooltip:SetCurrencyByID(697)
                 { color = "FFFFFF", id = 3407, width = 70 }, -- 白金硬币
                 { color = "CC9933", id = 390, width = ZL.showCurrencyTop and 135 or 70 }, -- 征服点数
                 { color = "FFFFFF", id = 1901, width = 70 }, -- 荣誉点数
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
         elseif ZL.IsRetail then
             ZL.FBCDall_table = {}
@@ -976,7 +980,7 @@ GameTooltip:SetCurrencyByID(697)
             ZL.FBCount = # ZL.FBCDall_table
 
             ZL.MONEYall_table = {
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 100 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
             local currencys = {
                 3319, -- 暮刃徽记
@@ -1029,15 +1033,18 @@ GameTooltip:SetCurrencyByID(697)
         elseif ZL.IsForever then
             ZL.FBCDall_table = {
                 { name = 'OLforever', name2 = L['奥妮克希亚'], color = "00BFFF", fbId = 249, type = "fb" },
-                { name = 'HSforever', name2 = L['海加尔峰'], color = "00BFFF", fbId = -100, type = "fb" },
-                { name = 'BDforever', name2 = L['深穴'], color = "00BFFF", fbId = -100, type = "fb" },
+                { name = 'HSforever', name2 = L['海加尔峰'], color = "00BFFF", fbId = 2981, type = "fb" },
+                { name = 'BDforever', name2 = L['深穴'], color = "00BFFF", fbId = 3052, type = "fb" },
             }
             ZL.FBCount = #ZL.FBCDall_table
+            tinsert(ZL.FBCDall_table, { name = "week1", name2 = L["周常"], color = "FF8C00", type = "quest" })
+            ZL.dayQuestCount = #ZL.FBCDall_table - ZL.FBCount
             tinsert(ZL.FBCDall_table, { name = "professionCD", name2 = L["专业技能CD"], color = "ADFF2F", type = "profession" })
             tinsert(ZL.FBCDall_table, { name = "ignore_alchemy", name2 = L["忽略炼金转化（需重载）"], color = "ADFF2F", type = "profession" })
             tinsert(ZL.FBCDall_table, { name = "ignore_leatherworking", name2 = L["忽略制皮筛盐（需重载）"], color = "ADFF2F", type = "profession" })
             tinsert(ZL.FBCDall_table, { name = "ignore_tailor", name2 = L["忽略裁缝洗布（需重载）"], color = "ADFF2F", type = "profession" })
-            ZL.skillCount = #ZL.FBCDall_table - ZL.FBCount
+            tinsert(ZL.FBCDall_table, { name = "ignore_focusedResearch", name2 = L["忽略潜心研究（需重载）"], color = "ADFF2F", type = "profession" })
+            ZL.skillCount = #ZL.FBCDall_table - ZL.FBCount - ZL.dayQuestCount
 
             ZL.MONEYall_table = {
                 { name = L["双倍经验"], color = "99ff99", type = "xp", id = "xp", tex = 1080931, width = 70 }, -- 双倍经验
@@ -1061,7 +1068,7 @@ GameTooltip:SetCurrencyByID(697)
                 { color = "ffffff", id = 1792, width = 70 }, -- 荣誉点数
                 -- { color = "ffffff", id = 3468, width = 70 }, -- 等级点数
                 { color = "ffffff", id = 515, width = 70 }, -- 暗月奖券
-                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+                { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = moneyWidth }, -- 金币
             }
 
             -- 声望

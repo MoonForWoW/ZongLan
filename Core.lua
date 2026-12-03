@@ -574,6 +574,29 @@ local function GetCount(db, id, _type)
     return count
 end
 
+local moneyMeasure
+local function GetMoneyColumnWidth(info, players, totals, isNewUI)
+    if not moneyMeasure then
+        moneyMeasure = UIParent:CreateFontString()
+        moneyMeasure:Hide()
+    end
+    moneyMeasure:SetFont(ns.Font, fontsize, "OUTLINE")
+    moneyMeasure:SetText(isNewUI and "" or (info.name2 or info.name))
+    local width = moneyMeasure:GetStringWidth()
+    local icon = " " .. AddTexture(info.tex)
+    local suffix = isNewUI and "" or icon
+    for _, player in ipairs(players) do
+        local amount = GetCount(player.tbl, info.id, info.type)
+        moneyMeasure:SetText(ZL.FormatNumber(amount, 0) .. suffix)
+        width = max(width, moneyMeasure:GetStringWidth())
+    end
+    if next(players) then
+        moneyMeasure:SetText(ZL.FormatNumber(GetCount(totals, info.id, info.type), 0) .. icon)
+        width = max(width, moneyMeasure:GetStringWidth())
+    end
+    return math.ceil(width) + 15
+end
+
 -- 获取团本CD数据
 local GetRaidCDdb
 do
@@ -749,9 +772,8 @@ do
         local sum = {}
         for ii in ipairs(newTbl) do
             local pz = newTbl[ii].tbl
-            for i = 2, #MONEYchoice_table do
-                local info = MONEYchoice_table[i]
-                if info.type ~= "equip" then
+            for _, info in ipairs(MONEYchoice_table) do
+                if info.type ~= "title" and info.type ~= "equip" then
                     local id = info.id
                     sum[id] = sum[id] or 0
                     sum[id] = sum[id] + (tonumber(GetCount(pz, id, info.type)) or 0)
@@ -1207,7 +1229,7 @@ function ZL.SetFBCD(self, position, click, refresh)
             bt:SetHighlightTexture(851904)
             bt:SetPoint("TOPRIGHT", -30, -5)
             bt:RegisterForClicks("AnyUp")
-            lastbt=bt
+            lastbt = bt
             bt:SetScript("OnClick", function(self)
                 ZL.PlaySound(1)
                 ZL.SetFBCD(nil, nil, true, true)
@@ -1333,9 +1355,11 @@ function ZL.SetFBCD(self, position, click, refresh)
         isNewUI_PlayerNameWidth = max(isNewUI_PlayerNameWidth, (itemWidth + 1) * maxItemCount + 15)
     end
 
-    -- 根据当前显示角色的最大物品数量调整物品列宽
+    -- 根据当前显示角色的数据调整列宽
     for _, info in ipairs(MONEYchoice_table) do
-        if info.type == "items" and info.minWidth then
+        if info.type == "money" then
+            info.width = max(info.minWidth, GetMoneyColumnWidth(info, DB2, DB2sum, isNewUI))
+        elseif info.type == "items" and info.minWidth then
             local maxItemCount = 0
             for _, playerInfo in ipairs(DB2) do
                 local items = playerInfo.tbl[info.id]
@@ -1375,7 +1399,7 @@ function ZL.SetFBCD(self, position, click, refresh)
         t:SetFont(ns.Font, fontsize2, "OUTLINE")
         t:SetPoint("TOPLEFT", 15, -10 - (n - 1) * height)
         t:SetText(L["<%s> 角色总览 |cffFFFFFF%s|r"]:format(AddonName, ZL.ver))
-        t:SetTextColor(0,1,0)
+        t:SetTextColor(0, 1, 0)
         t:SetJustifyH("LEFT")
         n = n + 1
         -- 设置重置时间
@@ -1827,7 +1851,7 @@ function ZL.SetFBCD(self, position, click, refresh)
                         setSmall = true
                     end
                 else
-                    countString = ZL.FormatNumber(count) .. (isNewUI and "" or " " .. AddTexture(vv.tex))
+                    countString = ZL.FormatNumber(count, vv.type == 'money' and 0 or nil) .. (isNewUI and "" or " " .. AddTexture(vv.tex))
                 end
 
                 local t_paizi = mainFrame:CreateFontString()
@@ -1957,10 +1981,10 @@ function ZL.SetFBCD(self, position, click, refresh)
                 right = t_name
             end
 
-            for ii = 2, #MONEYchoice_table do
+            for ii = isNewUI and 1 or 2, #MONEYchoice_table do
                 local vv = MONEYchoice_table[ii]
                 local id = vv.id
-                local count = ZL.FormatNumber(GetCount(DB2sum, id, vv.type)) .. " " .. AddTexture(vv.tex) -- 牌子
+                local count = ZL.FormatNumber(GetCount(DB2sum, id, vv.type), vv.type == 'money' and 0 or nil) .. " " .. AddTexture(vv.tex) -- 牌子
                 local t_paizi = mainFrame:CreateFontString()
                 t_paizi:SetFont(ns.Font, fontsize, "OUTLINE")
                 if isNewUI then

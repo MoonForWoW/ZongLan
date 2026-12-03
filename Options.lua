@@ -1286,11 +1286,14 @@ ZL.Init(function()
             lastFrame = CreateTitle(L["团本"], "00BFFF")
             CreateFBCDbutton(1, x[startNum])
         elseif ZL.IsForever then
-            local professionEnd = ZL.FBCount + ZL.skillCount
+            local questEnd = ZL.FBCount + ZL.dayQuestCount
+            local professionEnd = questEnd + ZL.skillCount
             lastFrame = CreateTitle(L["团本"], "00BFFF")
             CreateFBCDbutton(1, ZL.FBCount)
+            lastFrame = CreateTitle(QUESTS_LABEL, "FF8C00")
+            CreateFBCDbutton(ZL.FBCount + 1, questEnd)
             lastFrame = CreateTitle(L["专业CD"], "ADFF2F")
-            CreateFBCDbutton(ZL.FBCount + 1, professionEnd)
+            CreateFBCDbutton(questEnd + 1, professionEnd)
             lastFrame = CreateTitle(L["声望"], "FFFF00")
             CreateFBCDbutton(professionEnd + 1, #ZL.FBCDall_table)
         end

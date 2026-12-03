@@ -450,6 +450,17 @@ ZL.Init(function()
                     questIDs = { 98183, }
                 },
             }
+        elseif ZL.IsForever then
+            ZL.weekQuests = {
+                week1 = {
+                    questIDs = { -- 藏宝海湾副本周常
+                        96075, -- Blackrock Legal Records
+                        96076, -- Ancient Elven Curiosities
+                        96087, -- Plague Records
+                        96088, -- Titan Relics
+                    }
+                },
+            }
         end
         local function SaveWeekQuest(questName, questID)
             local currentTimestamp = GetServerTime()
@@ -719,6 +730,14 @@ ZL.Init(function()
                     icon = "Interface/Icons/trade_tailoring",
                 },
             }
+            if ZL.IsForever then
+                tbl.focusedResearch = {
+                    name = L["潜心研究"],
+                    spell = 1225469,
+                    icon = 133740,
+                    requiresKnownSpell = true,
+                }
+            end
         elseif ZL.IsWLK then
             tbl = {
                 alchemy_yanjiu = {
@@ -856,34 +875,51 @@ ZL.Init(function()
         end
         ZL.professionCDInfo = tbl
 
+        local isSpellKnown = C_SpellBook and C_SpellBook.IsSpellKnown or IsPlayerSpell or IsSpellKnown
+        local function GetRemainingCooldown(v, getTime)
+            local startTime, duration
+            if v.item and C_Item.GetItemCooldown then
+                startTime, duration = C_Item.GetItemCooldown(v.item)
+            elseif ZL.IsNewUI then
+                local info = C_Spell.GetSpellCooldown(v.spell)
+                startTime = info and info.startTime
+                duration = info and info.duration
+            else
+                startTime, duration = GetSpellCooldown(v.spell)
+            end
+            if not ZL.IsSecret(startTime) and not ZL.IsSecret(duration)
+                and startTime and duration then
+                if duration <= 2 then return 0 end
+                startTime = startTime > getTime and (startTime - 2 ^ 32 / 1000) or startTime
+                return startTime + duration - getTime
+            end
+        end
+
         local function GetCooldown()
             local time = GetServerTime()
             local getTime = GetTime()
+            local records = ZongLan.tradeSkillCooldown[realmID][ZL.myName]
             for profession, v in pairs(tbl) do
-                local startTime, duration, cooldown
-                if v.item and C_Item.GetItemCooldown then
-                    startTime, duration = C_Item.GetItemCooldown(v.item)
-                elseif ZL.IsNewUI then
-                    local info = C_Spell.GetSpellCooldown(v.spell)
-                    startTime = info and info.startTime
-                    duration = info and info.duration
-                else
-                    startTime, duration = GetSpellCooldown(v.spell)
-                end
-                if startTime and duration and duration > 2 then
-                    startTime = startTime > getTime and (startTime - 2 ^ 32 / 1000) or startTime
-                    cooldown = startTime + duration - getTime
-                end
-                if cooldown and cooldown > 0 then
+                local known = not v.requiresKnownSpell or isSpellKnown(v.spell)
+                local cooldown = known and GetRemainingCooldown(v, getTime)
+                if not known then
+                    records[profession] = nil
+                elseif cooldown and cooldown > 0 then
                     if ZL.IsMOP then
                         cooldown = ZL.GetNextDayTime()
                     end
-                    ZongLan.tradeSkillCooldown[realmID][ZL.myName][profession] = {
+                    records[profession] = {
                         class = select(2, UnitClass("player")),
                         resettime = cooldown,
                         endtime = cooldown + time,
                         ready = nil,
                     }
+                elseif v.requiresKnownSpell and cooldown then
+                    local record = records[profession]
+                    -- 自然到期交给 UpdateProfessionCD 发送提醒。
+                    if not record or (record.endtime and record.endtime > time) then
+                        records[profession] = { class = select(2, UnitClass("player")), ready = true }
+                    end
                 end
             end
         end
@@ -899,7 +935,12 @@ ZL.Init(function()
             ZL.After(delay, Go)
         end
         if ZL.IsForever then
+            ZL.RegisterEvent("SPELLS_CHANGED", QueueCooldownUpdate)
+            ZL.RegisterEvent("PLAYER_TALENT_UPDATE", QueueCooldownUpdate)
+            ZL.RegisterEvent("TRAIT_CONFIG_UPDATED", QueueCooldownUpdate)
+            ZL.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", QueueCooldownUpdate)
             ZL.RegisterEvent("BAG_UPDATE_COOLDOWN", QueueCooldownUpdate)
+            ZL.RegisterEvent("PLAYER_REGEN_ENABLED", QueueCooldownUpdate)
         else
             ZL.RegisterEvent("TRADE_SKILL_UPDATE", QueueCooldownUpdate)
         end
@@ -933,6 +974,8 @@ ZL.Init(function()
                                                 local colorName = color and "|c" .. color .. name .. "|r" or name
                                                 local msg = ZL.STC_g1(format(L["%s：%s已就绪！"], colorName, tbl[profession].name))
                                                 ZL.After(delay, function()
+                                                    if tbl[profession].requiresKnownSpell and ZL.IsMe(realmID, player)
+                                                        and not isSpellKnown(tbl[profession].spell) then return end
                                                     ZL.SendSystemMessage(msg)
                                                     PlaySoundFile(ns.Interface .. "Media\\sound\\other\\done.mp3", "Master")
                                                 end)
@@ -969,7 +1012,7 @@ ZL.Init(function()
                 end
                 for profession, v in pairs(tbl) do
                     local skillKey = ZL.IsForever and v.skillLineID or v.name2
-                    if not learned[skillKey] then
+                    if skillKey and not learned[skillKey] then
                         ZongLan.tradeSkillCooldown[realmID][ZL.myName][profession] = nil
                     end
                 end

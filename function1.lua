@@ -484,7 +484,11 @@ function ZL.IsMe(realmID, player)
     return realmID == ZL.realmID and player == ZL.myName
 end
 
-function ZL.GetNextWeekTime() -- 距离下周四还有多少秒
+function ZL.GetNextWeekTime() -- 距离下次周重置的秒数、重置时间戳
+    local seconds = C_DateAndTime.GetSecondsUntilWeeklyReset()
+    return seconds, GetServerTime() + seconds
+
+    --[[
     local resetDay = 2
     if ZL.IsCN() then
         resetDay = 4
@@ -516,9 +520,14 @@ function ZL.GetNextWeekTime() -- 距离下周四还有多少秒
         nextThursdayTimestamp = time(nextThursdayDateTable)
     end
     return nextThursdayTimestamp - currentTimestamp, nextThursdayTimestamp
+    ]]
 end
 
-function ZL.GetNextDayTime() -- 距离明天7点还有多少秒
+function ZL.GetNextDayTime() -- 距离下次日重置的秒数、重置时间戳
+    local seconds = C_DateAndTime.GetSecondsUntilDailyReset()
+    return seconds, GetServerTime() + seconds
+
+    --[[
     local currentTimestamp = GetServerTime()
     local tomorrow7amTimestamp
     local today = date("*t", currentTimestamp)
@@ -537,6 +546,7 @@ function ZL.GetNextDayTime() -- 距离明天7点还有多少秒
         tomorrow7amTimestamp = time(tomorrow)
     end
     return tomorrow7amTimestamp - currentTimestamp, tomorrow7amTimestamp
+    ]]
 end
 
 function ZL.SetMixin(f, mixin)
@@ -571,7 +581,7 @@ function ZL.GetDiffShortName(diff)
 end
 
 function ZL.IsSecret(value)
-    return issecretvalue and value and issecretvalue(value)
+    return issecretvalue and issecretvalue(value)
 end
 
 -- 创建右下角可拖动的缩放按钮
